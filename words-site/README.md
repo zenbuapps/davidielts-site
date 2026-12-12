@@ -49,12 +49,23 @@ ace-the-ielts.com「雅思 AT／GT 家教班」學生專用的每日單字練習
 
 測試期另有「測試通行碼」：`TEST_ACCOUNT_EMAILS` 裡的 Email 可以用 `TEST_LOGIN_PASSCODE` 代替驗證碼（仍然要在老師名單或白名單內）。**正式開放前把這兩個設定刪掉。**
 
+## Zenbu token 的安全限制
+
+主人提供的 `ZENBU_API_TOKEN` 是 **Zenbu 後台全權限 token**。為了把風險收在最小，所有帶 token 的請求都必須經過 `src/zenbu.ts` 的白名單，只准：
+
+| method | 端點 | 用途 |
+| --- | --- | --- |
+| GET | `https://ace-the-ielts.com/v1/courses/admin/enrollments` | 查 AT／GT 家教班購課紀錄 |
+| POST | `https://ace-the-ielts.com/v1/admin/email/send` | 寄登入驗證碼 |
+
+其他網域、路徑、method 一律在送出前丟例外，token 不會離開 Worker；也不跟隨轉址（`redirect: 'manual'`）。`test/zenbu.test.mjs` 有測這道白名單，打包後的程式也只出現這兩個 `/v1/` 路徑。日後若改成只有 `courses:read`＋`email:send` 的限縮 token，直接換 secret 即可，程式不用改。
+
 ## 設定與金鑰
 
 `wrangler.jsonc` 的 `vars` 放不機密的設定。金鑰一律用 secret，不進程式碼：
 
 ```bash
-# Zenbu token（主人建立，權限只勾 courses:read 和 email:send），從鑰匙圈直接 pipe：
+# Zenbu token，從鑰匙圈直接 pipe：
 security find-generic-password -a orca-bots -s ielts-words-zenbu-token -w | npx wrangler secret put ZENBU_API_TOKEN
 # 測試通行碼（正式開放前 `wrangler secret delete TEST_LOGIN_PASSCODE`）：
 security find-generic-password -a orca-bots -s ielts-words-test-passcode -w | npx wrangler secret put TEST_LOGIN_PASSCODE
@@ -78,15 +89,22 @@ npm run dev
 
 ## 部署
 
+Worker 必須部署在 ace-the-ielts.com 這個 zone 所在的 Cloudflare 帳號（000Powerhouse）。`wrangler.jsonc` 已設好 workers.dev 和 `words.ace-the-ielts.com` 自訂網域。
+
 ```bash
 npx wrangler d1 create ielts-words        # 把回傳的 database_id 填進 wrangler.jsonc
-npm run db:migrate:remote
-npx wrangler deploy
+CLOUDFLARE_ACCOUNT_ID=<000Powerhouse 帳號 ID> scripts/deploy.sh
 ```
 
-正式網址：在 `wrangler.jsonc` 加上
-`"routes": [{ "pattern": "words.ace-the-ielts.com", "custom_domain": true }]`。
-Worker 必須部署在 ace-the-ielts.com 這個 zone 所在的 Cloudflare 帳號。
+`scripts/deploy.sh` 會套用 D1 migration、部署、從鑰匙圈設兩個 secret，並把測試學生帳號加進白名單。
+
+測試帳號（測試期，正式開放前刪除）：
+
+- 老師：`teacher-test@ace-the-ielts.com`（在 `TEACHER_EMAILS`）
+- 學生：`student-test@ace-the-ielts.com`（在 D1 白名單）
+- 兩個都用測試通行碼登入（鑰匙圈 account `orca-bots`、service `ielts-words-test-passcode`），不會寄信。
+
+正式開放前：`TEST_ACCOUNT_EMAILS` 清空、`wrangler secret delete TEST_LOGIN_PASSCODE`、白名單刪掉測試學生、`TEACHER_EMAILS` 換成真正的老師 Email。
 
 ## 抽查清單
 

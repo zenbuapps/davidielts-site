@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { ZenbuEnrollmentProvider } from '../src/access.ts';
 import { sendLoginCode } from '../src/mail.ts';
+import { assertAllowedZenbuRequest, zenbuFetch } from '../src/zenbu.ts';
 
 const AT = 'e346098f-5863-4f9c-a278-2b02a1381555', GT = 'da2629c0-849a-431c-879e-400ab960c431';
-const env = { ZENBU_API_TOKEN: 'fake-token', ZENBU_SITE_ORIGIN: 'https://ace-the-ielts.com', ZENBU_COURSE_IDS: `${AT},${GT}` };
+const env = { ZENBU_API_TOKEN: 'fake-token', ZENBU_COURSE_IDS: `${AT},${GT}` };
 const future = new Date(Date.now() + 86400e3).toISOString(), past = new Date(Date.now() - 86400e3).toISOString();
 const row = (courseId, email, extra = {}) => ({ enrollment: { courseId, status: 'active', expiresAt: future, activateAt: null, ...extra }, customer: { email } });
 
@@ -28,6 +29,7 @@ await t('AT 家教班有效報名 → 放行，帶到期日；查詢帶 token、
   assert.equal(u.pathname, '/v1/courses/admin/enrollments');
   assert.equal(u.searchParams.get('status'), 'active'); assert.equal(u.searchParams.get('search'), 'a@x.com');
   assert.equal(calls[0].init.headers.Authorization, 'Bearer fake-token');
+  assert.equal(calls[0].init.method, 'GET'); assert.equal(calls[0].init.redirect, 'manual');
 });
 await t('模糊搜尋撈到別人（Email 不完全相同）→ 不放行', async () => {
   const p = new ZenbuEnrollmentProvider(env, fakeFetch({ [AT]: [row(AT, 'xa@x.com'), row(AT, 'a@x.com.tw')] }));
@@ -58,5 +60,24 @@ await t('寄驗證碼：打 /v1/admin/email/send，帶 Idempotency-Key，信裡�
   assert.equal(calls[0].init.headers['Idempotency-Key'], 'idem-1');
   const body = JSON.parse(calls[0].init.body); assert.equal(body.to, 'a@x.com'); assert.ok(body.html.includes('123456'));
   assert.equal(await sendLoginCode({ ...env, ZENBU_API_TOKEN: '' }, 'a@x.com', '1', 'k'), false);
+});
+await t('token 白名單：只准兩支端點，其他網域／路徑／method 一律擋下且不送出', async () => {
+  assertAllowedZenbuRequest('GET', 'https://ace-the-ielts.com/v1/courses/admin/enrollments?x=1');
+  assertAllowedZenbuRequest('POST', 'https://ace-the-ielts.com/v1/admin/email/send');
+  for (const [m, u] of [
+    ['POST', 'https://ace-the-ielts.com/v1/courses/admin/enrollments'],
+    ['GET', 'https://ace-the-ielts.com/v1/admin/email/send'],
+    ['GET', 'https://ace-the-ielts.com/v1/admin/media'],
+    ['DELETE', 'https://ace-the-ielts.com/v1/courses/admin/enrollments'],
+    ['GET', 'https://ace-the-ielts.com/v1/courses/admin/enrollments/123'],
+    ['GET', 'https://ace-the-ielts.com/v1/courses/admin/../admin/enrollments-x'],
+    ['GET', 'https://evil.example/v1/courses/admin/enrollments'],
+    ['GET', 'http://ace-the-ielts.com/v1/courses/admin/enrollments'],
+    ['GET', 'https://ace-the-ielts.com.evil.example/v1/courses/admin/enrollments'],
+  ]) assert.throws(() => assertAllowedZenbuRequest(m, u), new RegExp('blocked'), `${m} ${u}`);
+  let sent = false;
+  await assert.rejects(() => zenbuFetch(env, 'GET', '/v1/admin/me/tokens', {}, async () => { sent = true; }));
+  await assert.rejects(() => zenbuFetch(env, 'GET', 'https://evil.example/v1/courses/admin/enrollments', {}, async () => { sent = true; }));
+  assert.equal(sent, false);
 });
 console.log(`Zenbu unit tests passed: ${n}`);

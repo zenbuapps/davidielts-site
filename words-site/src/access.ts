@@ -1,4 +1,5 @@
 import type { Env, Role } from './types';
+import { zenbuFetch } from './zenbu.ts';
 
 /**
  * 「誰可以進站」的判斷，做成可替換的提供者（provider）。
@@ -80,14 +81,11 @@ export class ZenbuEnrollmentProvider implements AccessProvider {
   }
 
   async check(email: string): Promise<AccessDecision | null> {
-    const token = this.env.ZENBU_API_TOKEN;
-    if (!token) return null;
-    const origin = (this.env.ZENBU_SITE_ORIGIN || 'https://ace-the-ielts.com').replace(/\/$/, '');
+    if (!this.env.ZENBU_API_TOKEN) return null;
     const now = Date.now();
     let best: AccessDecision | null = null;
     for (const courseId of listFromEnv(this.env.ZENBU_COURSE_IDS)) {
-      const url = `${origin}/v1/courses/admin/enrollments?courseId=${encodeURIComponent(courseId)}&status=active&limit=50&search=${encodeURIComponent(email)}`;
-      const res = await this.fetcher(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+      const res = await zenbuFetch(this.env, 'GET', '/v1/courses/admin/enrollments', { query: { courseId, status: 'active', limit: '50', search: email } }, this.fetcher);
       if (!res.ok) throw new Error(`Zenbu enrollment lookup failed: HTTP ${res.status}`);
       const body: any = await res.json();
       for (const row of body?.data ?? []) {

@@ -2,7 +2,6 @@ export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   TEACHER_EMAILS?: string;
-  ZENBU_SITE_ORIGIN?: string;
   ZENBU_COURSE_IDS?: string;
   ZENBU_API_TOKEN?: string;
   TEST_ACCOUNT_EMAILS?: string;
