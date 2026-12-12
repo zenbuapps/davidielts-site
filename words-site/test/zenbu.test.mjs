@@ -1,0 +1,62 @@
+// Zenbu 購課查詢與寄信的單元測試：用假的 fetch，不連線、不寄信。
+import assert from 'node:assert/strict';
+import { ZenbuEnrollmentProvider } from '../src/access.ts';
+import { sendLoginCode } from '../src/mail.ts';
+
+const AT = 'e346098f-5863-4f9c-a278-2b02a1381555', GT = 'da2629c0-849a-431c-879e-400ab960c431';
+const env = { ZENBU_API_TOKEN: 'fake-token', ZENBU_SITE_ORIGIN: 'https://ace-the-ielts.com', ZENBU_COURSE_IDS: `${AT},${GT}` };
+const future = new Date(Date.now() + 86400e3).toISOString(), past = new Date(Date.now() - 86400e3).toISOString();
+const row = (courseId, email, extra = {}) => ({ enrollment: { courseId, status: 'active', expiresAt: future, activateAt: null, ...extra }, customer: { email } });
+
+function fakeFetch(byCourse, calls = []) {
+  return async (url, init) => {
+    calls.push({ url: String(url), init });
+    const u = new URL(url);
+    return new Response(JSON.stringify({ data: byCourse[u.searchParams.get('courseId')] ?? [] }), { status: 200 });
+  };
+}
+
+let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('  ✓', name); };
+
+await t('AT 家教班有效報名 → 放行，帶到期日；查詢帶 token、status=active、search=email', async () => {
+  const calls = [];
+  const p = new ZenbuEnrollmentProvider(env, fakeFetch({ [AT]: [row(AT, 'A@x.com')] }, calls));
+  const d = await p.check('a@x.com');
+  assert.equal(d.allowed, true); assert.equal(d.source, 'zenbu'); assert.equal(d.until, future);
+  assert.equal(calls.length, 2);
+  const u = new URL(calls[0].url);
+  assert.equal(u.pathname, '/v1/courses/admin/enrollments');
+  assert.equal(u.searchParams.get('status'), 'active'); assert.equal(u.searchParams.get('search'), 'a@x.com');
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer fake-token');
+});
+await t('模糊搜尋撈到別人（Email 不完全相同）→ 不放行', async () => {
+  const p = new ZenbuEnrollmentProvider(env, fakeFetch({ [AT]: [row(AT, 'xa@x.com'), row(AT, 'a@x.com.tw')] }));
+  assert.equal(await p.check('a@x.com'), null);
+});
+await t('已過期、尚未開通、狀態非 active、別門課 → 不放行', async () => {
+  const p = new ZenbuEnrollmentProvider(env, fakeFetch({ [AT]: [row(AT, 'a@x.com', { expiresAt: past }), row(AT, 'a@x.com', { activateAt: future }), row(AT, 'a@x.com', { status: 'refunded' }), row(GT, 'a@x.com')] }));
+  assert.equal(await p.check('a@x.com'), null);
+});
+await t('GT 家教班永久（expiresAt null）→ 放行、不限期', async () => {
+  const p = new ZenbuEnrollmentProvider(env, fakeFetch({ [GT]: [row(GT, 'a@x.com', { expiresAt: null })] }));
+  const d = await p.check('a@x.com'); assert.equal(d.allowed, true); assert.equal(d.until, null);
+});
+await t('沒設 token → 不查詢', async () => {
+  let called = false;
+  const p = new ZenbuEnrollmentProvider({ ...env, ZENBU_API_TOKEN: '' }, async () => { called = true; });
+  assert.equal(await p.check('a@x.com'), null); assert.equal(called, false);
+});
+await t('Zenbu 回錯誤 → 丟出例外（由上層記錄後當作沒資格）', async () => {
+  const p = new ZenbuEnrollmentProvider(env, async () => new Response('no', { status: 403 }));
+  await assert.rejects(() => p.check('a@x.com'));
+});
+await t('寄驗證碼：打 /v1/admin/email/send，帶 Idempotency-Key，信裡有驗證碼', async () => {
+  const calls = [];
+  const ok = await sendLoginCode(env, 'a@x.com', '123456', 'idem-1', async (url, init) => { calls.push({ url, init }); return new Response('{}', { status: 200 }); });
+  assert.equal(ok, true);
+  assert.equal(calls[0].url, 'https://ace-the-ielts.com/v1/admin/email/send');
+  assert.equal(calls[0].init.headers['Idempotency-Key'], 'idem-1');
+  const body = JSON.parse(calls[0].init.body); assert.equal(body.to, 'a@x.com'); assert.ok(body.html.includes('123456'));
+  assert.equal(await sendLoginCode({ ...env, ZENBU_API_TOKEN: '' }, 'a@x.com', '1', 'k'), false);
+});
+console.log(`Zenbu unit tests passed: ${n}`);
