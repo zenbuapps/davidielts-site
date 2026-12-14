@@ -15,7 +15,7 @@
       "binding": "DB",
       "database_name": "ielts-words",
       // 部署前由 `wrangler d1 create ielts-words` 取得後填入。
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "aad158e2-726d-4246-a2ce-c6cb0aa7c89d",
       "migrations_dir": "migrations"
     }
   ],
