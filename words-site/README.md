@@ -93,7 +93,7 @@ Worker 必須部署在 ace-the-ielts.com 這個 zone 所在的 Cloudflare 帳號
 
 ```bash
 npx wrangler d1 create ielts-words        # 把回傳的 database_id 填進 wrangler.jsonc
-CLOUDFLARE_ACCOUNT_ID=<000Powerhouse 帳號 ID> scripts/deploy.sh
+CLOUDFLARE_ACCOUNT_ID=<000Powerhouse 帳號 ID> scripts/deploy.sh   # Cloudflare token 從鑰匙圈 orca-bots/cloudflare-ielts-words 臨時覆蓋
 ```
 
 `scripts/deploy.sh` 會套用 D1 migration、部署、從鑰匙圈設兩個 secret，並把測試學生帳號加進白名單。
