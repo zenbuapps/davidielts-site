@@ -20,18 +20,18 @@
     }
   ],
   "vars": {
-    // 老師帳號（逗號分隔）。只有這些 Email 能進 /admin。
-    "TEACHER_EMAILS": "teacher-test@ace-the-ielts.com",
+    // 老師帳號（逗號分隔，比對不分大小寫）：Rosa、David、Pallas。只有這些 Email 能進 /admin。
+    "TEACHER_EMAILS": "yayahsu5@gmail.com,Youthwilldance@gmail.com,pallas.pyw@gmail.com",
     // 可以進站的 Zenbu 課程：雅思AT家教班、雅思GT家教班。
     "ZENBU_COURSE_IDS": "e346098f-5863-4f9c-a278-2b02a1381555,da2629c0-849a-431c-879e-400ab960c431",
-    // 測試期間可以用測試通行碼登入的 Email（逗號分隔）。正式開放前清空。
-    "TEST_ACCOUNT_EMAILS": "teacher-test@ace-the-ielts.com,student-test@ace-the-ielts.com",
+    // 測試通行碼帳號（逗號分隔）。已正式開放，保持空白；TEST_LOGIN_PASSCODE secret 也已刪除。
+    "TEST_ACCOUNT_EMAILS": "",
     "MAIL_FROM_NAME": "ACE IELTS 單字站"
   },
   // 金鑰一律用 `wrangler secret put` 設定，不寫在這裡：
   //   ZENBU_API_TOKEN     Zenbu 後台 API token。程式只准用它打兩支端點（src/zenbu.ts 白名單）
-  //   TEST_LOGIN_PASSCODE 測試帳號通行碼（正式開放前刪除）
-  // 測試期：workers.dev 網址 + 正式子網域都開；正式開放前再決定要不要關 workers.dev。
+  //   TEST_LOGIN_PASSCODE 測試帳號通行碼（已正式開放、已刪除；不要再設）
+  // workers.dev 網址與正式子網域目前都開。
   "workers_dev": true,
   "routes": [{ "pattern": "words.ace-the-ielts.com", "custom_domain": true }],
   "observability": { "enabled": true }

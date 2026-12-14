@@ -5,7 +5,8 @@
 #
 # Cloudflare token 用單字站專用的那把（鑰匙圈 account orca-bots、service cloudflare-ielts-words），
 # 只在每個 wrangler 指令前臨時覆蓋 CLOUDFLARE_API_TOKEN，不改 shell 設定、不寫檔、不印出。
-# Zenbu token 與測試通行碼同樣從鑰匙圈直接 pipe 給 `wrangler secret put`。
+# Zenbu token 同樣從鑰匙圈直接 pipe 給 `wrangler secret put`。
+# 已正式開放：不再設測試通行碼、不再把測試學生加進白名單。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${CLOUDFLARE_ACCOUNT_ID:?請設定 000Powerhouse 的 CLOUDFLARE_ACCOUNT_ID}"
@@ -16,7 +17,6 @@ wr() { CLOUDFLARE_API_TOKEN="$(kc cloudflare-ielts-words)" npx wrangler "$@"; }
 
 kc cloudflare-ielts-words >/dev/null || { echo "鑰匙圈找不到 cloudflare-ielts-words" >&2; exit 1; }
 kc ielts-words-zenbu-token >/dev/null || { echo "鑰匙圈找不到 ielts-words-zenbu-token" >&2; exit 1; }
-kc ielts-words-test-passcode >/dev/null || { echo "鑰匙圈找不到 ielts-words-test-passcode" >&2; exit 1; }
 
 # 1. D1：還沒建就建，並把 database_id 寫回 wrangler.jsonc
 if grep -q '"database_id": "00000000-0000-0000-0000-000000000000"' wrangler.jsonc; then
@@ -44,8 +44,4 @@ fi
 
 # 4. Secret（從鑰匙圈直接 pipe）
 kc ielts-words-zenbu-token | wr secret put ZENBU_API_TOKEN
-kc ielts-words-test-passcode | wr secret put TEST_LOGIN_PASSCODE
-
-# 5. 測試學生帳號放進白名單（老師測試帳號靠 TEACHER_EMAILS）
-wr d1 execute DB --remote --command "INSERT INTO allowlist (email,note,expires_at,added_by,created_at) VALUES ('student-test@ace-the-ielts.com','測試學生帳號（正式開放前刪除）',NULL,'deploy-script',strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(email) DO NOTHING"
 echo "部署完成"

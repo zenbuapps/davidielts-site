@@ -5,7 +5,7 @@ ace-the-ielts.com「雅思 AT／GT 家教班」學生專用的每日單字練習
 
 - 教材：4 週、28 組、560 字；每組 5 題詞性變化、5 題英文同義詞、1～2 篇閱讀；入門測驗 20 題。
 - 節奏：一天一組 20 字（每個有登入的台北日開下一組），28 組學完只剩複習。
-- 正式網址預定 `words.ace-the-ielts.com`；測試期用 workers.dev 網址。
+- 正式網址 `https://words.ace-the-ielts.com`（2026-12-14 正式開放給家教班學生）。
 
 ## 和原版的差別
 
@@ -47,7 +47,7 @@ ace-the-ielts.com「雅思 AT／GT 家教班」學生專用的每日單字練習
 - D1 `allowlist` 表：老師在後台手動加的 Email，可設到期日。
 - Zenbu Site：設了 `ZENBU_API_TOKEN` 才啟用。查 `GET /v1/courses/admin/enrollments?courseId=…&status=active&search=<email>`，再逐筆比對 Email 完全相同、已開通、未到期。課程 ID 在 `ZENBU_COURSE_IDS`。
 
-測試期另有「測試通行碼」：`TEST_ACCOUNT_EMAILS` 裡的 Email 可以用 `TEST_LOGIN_PASSCODE` 代替驗證碼（仍然要在老師名單或白名單內）。**正式開放前把這兩個設定刪掉。**
+程式仍保留「測試通行碼」機制（`TEST_ACCOUNT_EMAILS` 裡的 Email 可用 `TEST_LOGIN_PASSCODE` 代替驗證碼），但正式開放後兩者都已清空／刪除，所以完全不作用；不要再設。
 
 ## Zenbu token 的安全限制
 
@@ -67,8 +67,6 @@ ace-the-ielts.com「雅思 AT／GT 家教班」學生專用的每日單字練習
 ```bash
 # Zenbu token，從鑰匙圈直接 pipe：
 security find-generic-password -a orca-bots -s ielts-words-zenbu-token -w | npx wrangler secret put ZENBU_API_TOKEN
-# 測試通行碼（正式開放前 `wrangler secret delete TEST_LOGIN_PASSCODE`）：
-security find-generic-password -a orca-bots -s ielts-words-test-passcode -w | npx wrangler secret put TEST_LOGIN_PASSCODE
 ```
 
 ## 開發與測試
@@ -96,15 +94,13 @@ npx wrangler d1 create ielts-words        # 把回傳的 database_id 填進 wran
 CLOUDFLARE_ACCOUNT_ID=<000Powerhouse 帳號 ID> scripts/deploy.sh   # Cloudflare token 從鑰匙圈 orca-bots/cloudflare-ielts-words 臨時覆蓋
 ```
 
-`scripts/deploy.sh` 會套用 D1 migration、部署、從鑰匙圈設兩個 secret，並把測試學生帳號加進白名單。
+`scripts/deploy.sh` 會套用 D1 migration、部署、從鑰匙圈設 `ZENBU_API_TOKEN`。
 
-測試帳號（測試期，正式開放前刪除）：
+## 目前狀態（2026-12-14 正式開放）
 
-- 老師：`teacher-test@ace-the-ielts.com`（在 `TEACHER_EMAILS`）
-- 學生：`student-test@ace-the-ielts.com`（在 D1 白名單）
-- 兩個都用測試通行碼登入（鑰匙圈 account `orca-bots`、service `ielts-words-test-passcode`），不會寄信。
-
-正式開放前：`TEST_ACCOUNT_EMAILS` 清空、`wrangler secret delete TEST_LOGIN_PASSCODE`、白名單刪掉測試學生、`TEACHER_EMAILS` 換成真正的老師 Email。
+- 老師（`TEACHER_EMAILS`）：Rosa `yayahsu5@gmail.com`、David `Youthwilldance@gmail.com`、Pallas `pallas.pyw@gmail.com`。比對不分大小寫；改名單要改 `wrangler.jsonc` 再部署。
+- 學生：ace-the-ielts.com「雅思AT家教班」「雅思GT家教班」有效報名者，自動放行；其他人可由老師在後台白名單手動加。
+- 已移除：`TEST_ACCOUNT_EMAILS` 清空、`TEST_LOGIN_PASSCODE` secret 刪除、白名單的 `student-test@ace-the-ielts.com` 刪除、`teacher-test@ace-the-ielts.com` 不再是老師（D1 `users`／`sessions` 的測試帳號紀錄也一併刪除）。鑰匙圈的 `ielts-words-test-passcode` 保留但不再使用。
 
 ## 抽查清單
 
