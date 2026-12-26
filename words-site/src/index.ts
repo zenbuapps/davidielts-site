@@ -3,15 +3,16 @@ import { currentUser, requestCode, verifyCode, sessionCookie, clearSessionCookie
 import { dashboard, recordAttempt, recordCard, readingFor, profile, familyFor } from './service';
 import { placementState, placementAction } from './placement';
 import { listStudents, studentDetail, listAllowlist, addAllowlist, removeAllowlist, exportCsv } from './admin';
-import { appPage, loginPage, adminPage } from './html';
+import { appPage, loginPage, adminPage, adminLoginPage, adminForbiddenPage } from './html';
 
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'X-Frame-Options': 'DENY',
   'Strict-Transport-Security': 'max-age=31536000',
-  // 原版前端用 inline onclick，所以 script-src 需要 'unsafe-inline'；其餘一律只允許同源。
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  // 原版前端用 inline onclick，所以 script-src 需要 'unsafe-inline'。
+  // 外部來源只開 Google 字型（style.css @import 的 fonts.googleapis.com 樣式表、fonts.gstatic.com 字型檔），其餘一律只允許同源。
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 };
 const NO_CACHE = { 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
 
@@ -70,8 +71,10 @@ export async function handle(request: Request, env: Env, deps: AuthDeps = {}): P
     if (method === 'GET' && (path === '/login' || path === '/login/')) return user ? redirect(user.role === 'teacher' ? '/admin' : '/') : html(loginPage());
     if (method === 'GET' && path === '/') return user ? html(appPage(user)) : redirect('/login');
     if (method === 'GET' && (path === '/admin' || path === '/admin/')) {
-      if (!user) return redirect('/login');
-      if (user.role !== 'teacher') return html(loginPage('這個帳號不是老師帳號，不能進入老師後台。'), 403);
+      // 未登入：老師後台專用的登入頁（同一套驗證碼登入），並提供學生登入的連結。
+      if (!user) return html(adminLoginPage());
+      // 已登入的學生：說明這裡是老師後台，提供回學習頁與登出，不顯示登入表單。
+      if (user.role !== 'teacher') return html(adminForbiddenPage(user), 403);
       return html(adminPage(user));
     }
 

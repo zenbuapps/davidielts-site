@@ -53,13 +53,14 @@ await t('Zenbu 回錯誤 → 丟出例外（由上層記錄後當作沒資格）
   const p = new ZenbuEnrollmentProvider(env, async () => new Response('no', { status: 403 }));
   await assert.rejects(() => p.check('a@x.com'));
 });
-await t('寄驗證碼：打 /v1/admin/email/send，帶 Idempotency-Key，信裡有驗證碼', async () => {
+await t('寄驗證碼：打 /v1/admin/email/send，帶 Idempotency-Key，驗證碼只在內文、不在主旨', async () => {
   const calls = [];
   const ok = await sendLoginCode(env, 'a@x.com', '123456', 'idem-1', async (url, init) => { calls.push({ url, init }); return new Response('{}', { status: 200 }); });
   assert.equal(ok, true);
   assert.equal(calls[0].url, 'https://ace-the-ielts.com/v1/admin/email/send');
   assert.equal(calls[0].init.headers['Idempotency-Key'], 'idem-1');
   const body = JSON.parse(calls[0].init.body); assert.equal(body.to, 'a@x.com'); assert.ok(body.html.includes('123456'));
+  assert.ok(!body.subject.includes('123456'), '主旨不可含驗證碼'); assert.equal(body.subject, 'ACE IELTS 單字站登入驗證碼'); assert.ok(body.text.includes('123456'));
   assert.equal(await sendLoginCode({ ...env, ZENBU_API_TOKEN: '' }, 'a@x.com', '1', 'k'), false);
 });
 await t('token 白名單：只准兩支端點，其他網域／路徑／method 一律擋下且不送出', async () => {

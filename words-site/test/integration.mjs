@@ -69,7 +69,19 @@ try {
     const r = await anon.req('/');
     assert.equal(r.status, 303); assert.equal(r.headers.get('location'), '/login');
     assert.equal((await anon.req('/api/bootstrap')).status, 401);
-    assert.equal((await anon.req('/admin')).status, 303);
+    const adm = await anon.req('/admin');
+    assert.equal(adm.status, 200);
+    assert.ok(adm.data.includes('老師後台登入') && adm.data.includes('id="emailForm"'), '未登入 /admin 顯示老師後台登入');
+    assert.ok(adm.data.includes('學生請由這裡登入') && adm.data.includes('href="/login"'), '未登入 /admin 有學生登入連結');
+  });
+
+  await t('CSP 只多開 Google 字型兩個來源', async () => {
+    const csp = (await anon.req('/login')).headers.get('content-security-policy');
+    assert.match(csp, /style-src 'self' 'unsafe-inline' https:\/\/fonts\.googleapis\.com;/);
+    assert.match(csp, /font-src 'self' https:\/\/fonts\.gstatic\.com;/);
+    assert.match(csp, /script-src 'self' 'unsafe-inline';/);
+    assert.match(csp, /connect-src 'self';/);
+    assert.match(csp, /img-src 'self' data:;/);
   });
 
   await t('偽造 oai-authenticated-user-id 標頭沒有作用', async () => {
@@ -120,7 +132,10 @@ try {
     const b = await student.req('/api/bootstrap');
     assert.equal(b.status, 200); assert.equal(b.data.plan.lesson, 0); assert.equal(b.data.lesson.words.length, 20);
     assert.equal((await student.req('/api/admin/students')).status, 403);
-    assert.equal((await student.req('/admin')).status, 403);
+    const sa = await student.req('/admin');
+    assert.equal(sa.status, 403);
+    assert.ok(sa.data.includes('這裡是老師後台') && sa.data.includes(STUDENT) && sa.data.includes('回到我的學習頁'), '學生開 /admin 看到說明頁');
+    assert.ok(!sa.data.includes('id="emailForm"') && !sa.data.includes('請先登入'), '學生開 /admin 不顯示登入表單');
   });
 
   let attemptId;

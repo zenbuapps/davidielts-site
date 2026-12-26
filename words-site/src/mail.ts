@@ -17,7 +17,8 @@ export async function sendLoginCode(env: Env, email: string, code: string, idemp
 </div>`;
   const res = await zenbuFetch(env, 'POST', '/v1/admin/email/send', {
     headers: { 'Idempotency-Key': idempotencyKey },
-    body: { to: email, subject: `${name}登入驗證碼 ${code}`, html, text: `你的${name}登入驗證碼是 ${code}，10 分鐘內有效。` },
+    // 主旨不放驗證碼，避免在手機鎖定畫面／通知預覽被旁人看到；驗證碼只放在內文。
+    body: { to: email, subject: `${name}登入驗證碼`, html, text: `你的${name}登入驗證碼是 ${code}，10 分鐘內有效。` },
   }, fetcher);
   if (!res.ok) throw new Error(`Zenbu email send failed: HTTP ${res.status}`);
   return true;
