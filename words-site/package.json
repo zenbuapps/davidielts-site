@@ -1,0 +1,22 @@
+{
+  "name": "ielts-words-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "雅思家教班每日單字站（Cloudflare Workers + D1）",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "typecheck": "tsc --noEmit",
+    "test": "node test/curriculum.cjs && node --check public/app.js && node --check public/placement.js && node --check public/admin.js && node --check public/login.js && tsc --noEmit && node test/zenbu.test.mjs && node test/integration.mjs",
+    "export:review": "node scripts/export-review.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260702.1",
+    "typescript": "5.9.3",
+    "wrangler": "4.173.1"
+  }
+}
