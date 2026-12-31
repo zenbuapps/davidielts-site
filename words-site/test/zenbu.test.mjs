@@ -8,7 +8,7 @@ import { assertAllowedZenbuRequest, zenbuFetch } from '../src/zenbu.ts';
 const AT = 'e346098f-5863-4f9c-a278-2b02a1381555', GT = 'da2629c0-849a-431c-879e-400ab960c431';
 const env = { ZENBU_API_TOKEN: 'fake-token', ZENBU_COURSE_IDS: `${AT},${GT}` };
 const future = new Date(Date.now() + 86400e3).toISOString(), past = new Date(Date.now() - 86400e3).toISOString();
-const row = (courseId, email, extra = {}) => ({ enrollment: { courseId, status: 'active', expiresAt: future, activateAt: null, ...extra }, customer: { email } });
+const row = (courseId, email, extra = {}) => ({ enrollment: { courseId, status: 'active', expiresAt: future, activateAt: null, customerId: 'cust-' + email, ...extra }, customer: { id: 'cust-' + email, email } });
 
 function fakeFetch(byCourse, calls = []) {
   return async (url, init) => {
@@ -25,6 +25,7 @@ await t('AT 家教班有效報名 → 放行，帶到期日；查詢帶 token、
   const p = new ZenbuEnrollmentProvider(env, fakeFetch({ [AT]: [row(AT, 'A@x.com')] }, calls));
   const d = await p.check('a@x.com');
   assert.equal(d.allowed, true); assert.equal(d.source, 'zenbu'); assert.equal(d.until, future);
+  assert.equal(d.customerId, 'cust-A@x.com', '帶回官網會員編號');
   assert.equal(calls.length, 2);
   const u = new URL(calls[0].url);
   assert.equal(u.pathname, '/v1/courses/admin/enrollments');
@@ -82,14 +83,14 @@ await t('token 白名單：只准兩支端點，其他網域／路徑／method �
   await assert.rejects(() => zenbuFetch(env, 'GET', 'https://evil.example/v1/courses/admin/enrollments', {}, async () => { sent = true; }));
   assert.equal(sent, false);
 });
-await t('正式設定：三位老師（不分大小寫）、沒有測試通行碼帳號', async () => {
+await t('正式設定：三位老師＋主人（不分大小寫）、沒有測試通行碼帳號', async () => {
   const cfg = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   const vars = cfg.vars;
-  for (const e of ['yayahsu5@gmail.com', 'YayaHsu5@Gmail.com', 'Youthwilldance@gmail.com', 'youthwilldance@gmail.com', 'pallas.pyw@gmail.com', ' PALLAS.PYW@GMAIL.COM ']) {
+  for (const e of ['yayahsu5@gmail.com', 'YayaHsu5@Gmail.com', 'Youthwilldance@gmail.com', 'youthwilldance@gmail.com', 'pallas.pyw@gmail.com', ' PALLAS.PYW@GMAIL.COM ', 'hi@wpsite.pro', 'HI@WPSITE.PRO']) {
     assert.equal(isTeacherEmail(vars, normaliseEmail(e)), true, e);
   }
   for (const e of ['teacher-test@ace-the-ielts.com', 'student-test@ace-the-ielts.com', 'someone@gmail.com']) assert.equal(isTeacherEmail(vars, normaliseEmail(e)), false, e);
-  assert.equal(listFromEnv(vars.TEACHER_EMAILS).length, 3);
+  assert.equal(listFromEnv(vars.TEACHER_EMAILS).length, 4);
   assert.deepEqual(listFromEnv(vars.TEST_ACCOUNT_EMAILS), []);
 });
 console.log(`Zenbu unit tests passed: ${n}`);

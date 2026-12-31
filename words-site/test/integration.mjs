@@ -105,6 +105,12 @@ try {
     const v = await teacher.login(TEACHER);
     assert.equal(v.user.role, 'teacher'); assert.equal(v.next, '/admin');
     assert.equal((await teacher.req('/admin')).status, 200);
+    // 老師也能用學生畫面（同一個帳號兩邊都能進），頁首有切換入口
+    const home = await teacher.req('/');
+    assert.equal(home.status, 200); assert.ok(home.data.includes('切換到老師後台'));
+    const tb = await teacher.req('/api/bootstrap');
+    assert.equal(tb.status, 200); assert.equal(tb.data.lesson.words.length, 20);
+    assert.ok((await teacher.req('/admin')).data.includes('切換到學生畫面'));
     const s = await teacher.req('/api/admin/students');
     assert.equal(s.status, 200);
   });

@@ -1,0 +1,19 @@
+{
+  // UI 預覽專用 Worker：獨立的 D1、沒有 Zenbu token、不綁正式網域。
+  // 只有 allowlist 裡的測試信箱和下面的測試老師能拿到驗證碼；DEV_SHOW_CODE=1 讓驗證碼直接顯示，不寄信。
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ielts-words-ui-preview",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/", "/admin", "/login", "/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "ielts-words-ui-preview", "database_id": "0708bfd2-d109-4caf-93da-b660da6b5b77", "migrations_dir": "migrations" }],
+  "vars": {
+    "TEACHER_EMAILS": "zenbuapps+ieltsteacher1231@gmail.com,hi@wpsite.pro",
+    "ZENBU_COURSE_IDS": "",
+    "TEST_ACCOUNT_EMAILS": "",
+    "MAIL_FROM_NAME": "ACE IELTS 單字站（預覽）",
+    "DEV_SHOW_CODE": "1"
+  },
+  "workers_dev": true
+}

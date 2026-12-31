@@ -1,6 +1,7 @@
 import { HttpError, type Env, type User } from './types';
 import { checkAccess, isTeacherEmail, listFromEnv, normaliseEmail, type AccessProvider } from './access';
 import { sendLoginCode } from './mail';
+import { upsertLoginUser, bindCustomerId } from './accounts';
 
 /**
  * 登入：Email 驗證碼（6 位數，10 分鐘有效）＋ HttpOnly session cookie。
@@ -142,14 +143,8 @@ export async function verifyCode(env: Env, request: Request, body: any, deps: Au
   if (!access.allowed) throw new HttpError(403, '這個 Email 目前沒有家教班單字站的使用資格，請聯絡老師。');
 
   const now = new Date().toISOString();
-  await db
-    .prepare(
-      `INSERT INTO users (id,email,role,access_source,access_until,access_checked_at,created_at,last_login_at) VALUES (?,?,?,?,?,?,?,?)
-       ON CONFLICT(email) DO UPDATE SET role=excluded.role,access_source=excluded.access_source,access_until=excluded.access_until,access_checked_at=excluded.access_checked_at,last_login_at=excluded.last_login_at`,
-    )
-    .bind(crypto.randomUUID(), email, access.role, access.source ?? null, access.until ?? null, now, now, now)
-    .run();
-  const user = await db.prepare('SELECT id,email,role FROM users WHERE email=?').bind(email).first<any>();
+  // 有官網會員編號就用它找回原本的帳號（學員改過 Email 也接得上），沒有就照舊用 Email。
+  const user = await upsertLoginUser(db, email, access, now);
 
   const token = randomToken();
   await db
@@ -208,6 +203,7 @@ export async function currentUser(env: Env, request: Request, deps: AuthDeps = {
       .prepare('UPDATE users SET role=?,access_source=?,access_until=?,access_checked_at=? WHERE id=?')
       .bind(access.role, access.source ?? null, access.until ?? null, nowIso, row.id)
       .run();
+    await bindCustomerId(db, row.id, access.customerId);
   }
   return { id: row.id, email: row.email, role };
 }

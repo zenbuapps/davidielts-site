@@ -14,6 +14,8 @@ export interface AccessDecision {
   source?: string;
   /** 權限到期時間（ISO），null = 不限 */
   until?: string | null;
+  /** Zenbu 會員編號（只有從購課紀錄放行時才有），用來在學員改 Email 後找回同一個帳號。 */
+  customerId?: string | null;
   /** 有某個來源查詢失敗（例如 Zenbu 暫時連不上），結果可能不準。 */
   error?: boolean;
 }
@@ -95,7 +97,8 @@ export class ZenbuEnrollmentProvider implements AccessProvider {
         if (e.activateAt && Date.parse(e.activateAt) > now) continue;
         if (e.expiresAt && Date.parse(e.expiresAt) <= now) continue;
         const until = e.expiresAt ?? null;
-        if (!best || (best.until && (!until || until > best.until))) best = { allowed: true, role: 'student', source: 'zenbu', until };
+        const customerId = String(c.id || e.customerId || '') || null;
+        if (!best || (best.until && (!until || until > best.until))) best = { allowed: true, role: 'student', source: 'zenbu', until, customerId };
       }
     }
     return best;
