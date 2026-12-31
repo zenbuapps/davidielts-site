@@ -10,7 +10,7 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "typecheck": "tsc --noEmit",
-    "test": "node test/curriculum.cjs && node --check public/app.js && node --check public/placement.js && node --check public/admin.js && node --check public/login.js && tsc --noEmit && node test/zenbu.test.mjs && node test/integration.mjs",
+    "test": "node test/curriculum.cjs && node --check public/app.js && node --check public/placement.js && node --check public/admin.js && node --check public/login.js && tsc --noEmit && node test/zenbu.test.mjs && node test/accounts.test.mjs && node test/integration.mjs",
     "export:review": "node scripts/export-review.mjs",
     "deploy": "wrangler deploy"
   },

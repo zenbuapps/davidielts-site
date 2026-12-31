@@ -77,3 +77,8 @@ input,.login-form input{border-radius:10px;border-color:#d1d5db}
  .mascot-login{width:96px;top:-46px;right:10px}.login-wrap{margin-top:72px}
  .foot-inner{grid-template-columns:1fr;gap:22px}.site-footer{padding:36px 20px 22px}
 }
+/* 預覽站（DEV_SHOW_CODE）：驗證碼直接顯示，做成醒目的大字。正式站不會出現。 */
+.dev-code{margin-top:14px;padding:16px 18px;border:2px dashed var(--green);border-radius:12px;background:#eef5ff;text-align:center;display:grid;gap:6px}
+.dev-code b{color:var(--heading);font-size:15px}
+.dev-code-digits{font:700 40px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:10px;color:var(--green)}
+.dev-code small{color:var(--muted);font-size:13px}

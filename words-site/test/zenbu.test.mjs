@@ -8,7 +8,7 @@ import { assertAllowedZenbuRequest, zenbuFetch } from '../src/zenbu.ts';
 const AT = 'e346098f-5863-4f9c-a278-2b02a1381555', GT = 'da2629c0-849a-431c-879e-400ab960c431';
 const env = { ZENBU_API_TOKEN: 'fake-token', ZENBU_COURSE_IDS: `${AT},${GT}` };
 const future = new Date(Date.now() + 86400e3).toISOString(), past = new Date(Date.now() - 86400e3).toISOString();
-const row = (courseId, email, extra = {}) => ({ enrollment: { courseId, status: 'active', expiresAt: future, activateAt: null, ...extra }, customer: { email } });
+const row = (courseId, email, extra = {}) => ({ enrollment: { courseId, status: 'active', expiresAt: future, activateAt: null, customerId: 'cust-' + email, ...extra }, customer: { id: 'cust-' + email, email } });
 
 function fakeFetch(byCourse, calls = []) {
   return async (url, init) => {
@@ -25,6 +25,7 @@ await t('AT 家教班有效報名 → 放行，帶到期日；查詢帶 token、
   const p = new ZenbuEnrollmentProvider(env, fakeFetch({ [AT]: [row(AT, 'A@x.com')] }, calls));
   const d = await p.check('a@x.com');
   assert.equal(d.allowed, true); assert.equal(d.source, 'zenbu'); assert.equal(d.until, future);
+  assert.equal(d.customerId, 'cust-A@x.com', '帶回官網會員編號');
   assert.equal(calls.length, 2);
   const u = new URL(calls[0].url);
   assert.equal(u.pathname, '/v1/courses/admin/enrollments');

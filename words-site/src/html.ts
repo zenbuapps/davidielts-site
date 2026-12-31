@@ -3,7 +3,7 @@ import { lessons, allWords } from './learning';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const weeks = Math.ceil(lessons.length / 7);
-const V = '12';
+const V = '14';
 
 function head(title: string, extraCss = '') {
   return `<!doctype html><html lang="zh-Hant" data-lessons="${lessons.length}" data-words="${allWords.length}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)}</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css?v=${V}">${extraCss}</head>`;
