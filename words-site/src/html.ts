@@ -11,7 +11,7 @@ function head(title: string, extraCss = '') {
 
 function header(user: User | null) {
   const account = user
-    ? `<span id="sync" class="badge">正在讀取雲端進度…</span>${user.role === 'teacher' ? '<a href="/admin" class="account-link">老師後台</a>' : ''}<form method="post" action="/api/auth/logout" class="inline-form"><button class="account-link linklike">登出</button></form>`
+    ? `<span id="sync" class="badge">正在讀取雲端進度…</span>${user.role === 'teacher' ? '<a href="/admin" class="account-link">切換到老師後台</a>' : ''}<form method="post" action="/api/auth/logout" class="inline-form"><button class="account-link linklike">登出</button></form>`
     : '<span id="sync" class="badge">請先登入</span>';
   return `<header><a class="brand" href="/" aria-label="ACE IELTS 家教班每日單字"><img class="brand-logo" src="/brand/ace-ielts-logo.webp" alt="ACE IELTS 大衛雅思" width="152" height="55"><span class="brand-sub">家教班每日單字</span></a><div class="account">${account}</div></header>`;
 }
@@ -43,5 +43,5 @@ export function adminForbiddenPage(user: User) {
 }
 
 export function adminPage(user: User) {
-  return `${head('老師後台 · ACE THE IELTS 家教班單字', `<link rel="stylesheet" href="/admin.css?v=${V}">`)}<body>${header(user).replace('<span id="sync" class="badge">正在讀取雲端進度…</span>', '<span class="badge">老師後台</span>').replace('<a href="/admin" class="account-link">老師後台</a>', '<a href="/" class="account-link">回學習頁</a>')}<main id="admin" class="admin-main"><h1>老師後台</h1><p class="muted">載入中…</p></main>${footer()}<script src="/admin.js?v=${V}" defer></script></body></html>`;
+  return `${head('老師後台 · ACE THE IELTS 家教班單字', `<link rel="stylesheet" href="/admin.css?v=${V}">`)}<body>${header(user).replace('<span id="sync" class="badge">正在讀取雲端進度…</span>', '<span class="badge">老師後台</span>').replace('<a href="/admin" class="account-link">切換到老師後台</a>', '<a href="/" class="account-link">切換到學生畫面</a>')}<main id="admin" class="admin-main"><h1>老師後台</h1><p class="muted">載入中…</p></main>${footer()}<script src="/admin.js?v=${V}" defer></script></body></html>`;
 }

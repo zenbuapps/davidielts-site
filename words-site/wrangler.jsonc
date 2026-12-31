@@ -20,8 +20,8 @@
     }
   ],
   "vars": {
-    // 老師帳號（逗號分隔，比對不分大小寫）：Rosa、David、Pallas。只有這些 Email 能進 /admin。
-    "TEACHER_EMAILS": "yayahsu5@gmail.com,Youthwilldance@gmail.com,pallas.pyw@gmail.com",
+    // 老師帳號（逗號分隔，比對不分大小寫）：Rosa、David、Pallas、主人（hi@wpsite.pro，同時可用學生畫面）。只有這些 Email 能進 /admin；老師也能用學生畫面。
+    "TEACHER_EMAILS": "yayahsu5@gmail.com,Youthwilldance@gmail.com,pallas.pyw@gmail.com,hi@wpsite.pro",
     // 可以進站的 Zenbu 課程：雅思AT家教班、雅思GT家教班。
     "ZENBU_COURSE_IDS": "e346098f-5863-4f9c-a278-2b02a1381555,da2629c0-849a-431c-879e-400ab960c431",
     // 測試通行碼帳號（逗號分隔）。已正式開放，保持空白；TEST_LOGIN_PASSCODE secret 也已刪除。

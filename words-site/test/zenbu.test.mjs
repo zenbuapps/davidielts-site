@@ -82,14 +82,14 @@ await t('token 白名單：只准兩支端點，其他網域／路徑／method �
   await assert.rejects(() => zenbuFetch(env, 'GET', 'https://evil.example/v1/courses/admin/enrollments', {}, async () => { sent = true; }));
   assert.equal(sent, false);
 });
-await t('正式設定：三位老師（不分大小寫）、沒有測試通行碼帳號', async () => {
+await t('正式設定：三位老師＋主人（不分大小寫）、沒有測試通行碼帳號', async () => {
   const cfg = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   const vars = cfg.vars;
-  for (const e of ['yayahsu5@gmail.com', 'YayaHsu5@Gmail.com', 'Youthwilldance@gmail.com', 'youthwilldance@gmail.com', 'pallas.pyw@gmail.com', ' PALLAS.PYW@GMAIL.COM ']) {
+  for (const e of ['yayahsu5@gmail.com', 'YayaHsu5@Gmail.com', 'Youthwilldance@gmail.com', 'youthwilldance@gmail.com', 'pallas.pyw@gmail.com', ' PALLAS.PYW@GMAIL.COM ', 'hi@wpsite.pro', 'HI@WPSITE.PRO']) {
     assert.equal(isTeacherEmail(vars, normaliseEmail(e)), true, e);
   }
   for (const e of ['teacher-test@ace-the-ielts.com', 'student-test@ace-the-ielts.com', 'someone@gmail.com']) assert.equal(isTeacherEmail(vars, normaliseEmail(e)), false, e);
-  assert.equal(listFromEnv(vars.TEACHER_EMAILS).length, 3);
+  assert.equal(listFromEnv(vars.TEACHER_EMAILS).length, 4);
   assert.deepEqual(listFromEnv(vars.TEST_ACCOUNT_EMAILS), []);
 });
 console.log(`Zenbu unit tests passed: ${n}`);

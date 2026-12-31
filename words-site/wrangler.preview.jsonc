@@ -9,7 +9,7 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/", "/admin", "/login", "/api/*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "ielts-words-ui-preview", "database_id": "0708bfd2-d109-4caf-93da-b660da6b5b77", "migrations_dir": "migrations" }],
   "vars": {
-    "TEACHER_EMAILS": "zenbuapps+ieltsteacher1231@gmail.com",
+    "TEACHER_EMAILS": "zenbuapps+ieltsteacher1231@gmail.com,hi@wpsite.pro",
     "ZENBU_COURSE_IDS": "",
     "TEST_ACCOUNT_EMAILS": "",
     "MAIL_FROM_NAME": "ACE IELTS 單字站（預覽）",
